@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CvSetup } from "@/app/dashboard/dashComponents/CvHome/cvSetup";
+import { JOB_COUNTRIES } from "./JobCountries";
 
-// ============================================================
-// SHARED HELPERS
-// ============================================================
 
 export const DESCRIPTION_MAX = 500;
 
@@ -41,6 +39,9 @@ export interface PersonalInfo {
   firstName: string;
   lastName: string;
   headline: string;
+  // The country the person is applying for jobs in: a code from JOB_COUNTRIES,
+  // for example "SE". The AI uses it to fit the advice to that job market.
+  jobCountry: string;
   email: string;
   phone: string;
   location: string;
@@ -53,6 +54,7 @@ export const EMPTY_PERSONAL: PersonalInfo = {
   firstName: "",
   lastName: "",
   headline: "",
+  jobCountry: "",
   email: "",
   phone: "",
   location: "",
@@ -62,12 +64,19 @@ export const EMPTY_PERSONAL: PersonalInfo = {
 
 // The fields that can show an error, in the order they appear on the page.
 // The first one with an error gets the keyboard focus.
-export type PersonalField = "firstName" | "lastName" | "headline" | "email" | "phone";
+export type PersonalField =
+  | "firstName"
+  | "lastName"
+  | "headline"
+  | "jobCountry"
+  | "email"
+  | "phone";
 export type PersonalErrors = Partial<Record<PersonalField, string>>;
 export const PERSONAL_FIELD_ORDER: PersonalField[] = [
   "firstName",
   "lastName",
   "headline",
+  "jobCountry",
   "email",
   "phone",
 ];
@@ -75,6 +84,7 @@ export const PERSONAL_FIELD_IDS: Record<PersonalField, string> = {
   firstName: "cv-first-name",
   lastName: "cv-last-name",
   headline: "cv-headline",
+  jobCountry: "cv-job-country",
   email: "cv-email",
   phone: "cv-phone",
 };
@@ -84,6 +94,11 @@ export function validatePersonal(p: PersonalInfo): PersonalErrors {
   if (!p.firstName.trim()) errors.firstName = "Enter your first name.";
   if (!p.lastName.trim()) errors.lastName = "Enter your last name.";
   if (p.headline.trim().length < 2) errors.headline = "Enter a professional headline.";
+
+  // An empty value, or a code that isn't in the list, both need a new choice
+  if (!JOB_COUNTRIES.some((c) => c.code === p.jobCountry)) {
+    errors.jobCountry = "Choose the country you're applying for jobs in.";
+  }
 
   const email = p.email.trim();
   if (!email) errors.email = "Enter your email address.";

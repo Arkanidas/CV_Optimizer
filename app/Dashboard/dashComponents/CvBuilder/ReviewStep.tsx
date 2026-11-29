@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Briefcase, GraduationCap, Layers, Link2, Mail, MapPin, Phone, PlusCircle, User } from "lucide-react";
+import { Briefcase, GraduationCap, Layers, Link2, Mail, MapPin, Phone, PlusCircle, User, Globe } from "lucide-react";
 import ReviewSection from "./ReviewSection";
 import { EXTRA_SECTIONS } from "./ExtraSectionCard";
 import { formatMonth } from "./MonthField";
@@ -22,6 +22,7 @@ import {
   type SkillsData,
   type WorkExperience,
 } from "./cvBuilderDraft";
+import { getJobCountry } from "./JobCountries";
 
 // The sections that have an Edit button. The page turns each into a step.
 export type ReviewSectionId = "personal" | "work" | "education" | "skills" | "additional";
@@ -130,11 +131,12 @@ export default function ReviewStep({
 
   const fullName = `${personal.firstName} ${personal.lastName}`.trim();
   const contact = [
+    { icon: Globe, label: "Job location", value: getJobCountry(personal.jobCountry) },
     { icon: Mail, label: "Email", value: personal.email },
     { icon: Phone, label: "Phone", value: personal.phone },
     { icon: MapPin, label: "Location", value: personal.location },
     { icon: Link2, label: "LinkedIn", value: personal.linkedin },
-  ].filter((item) => item.value.trim());
+  ].filter((item) => typeof item.value === "string" && item.value.trim());
 
   const hasAdditional =
     additional.languages.length > 0 || additional.licenses.length > 0 || extraGroups.length > 0;
@@ -191,7 +193,9 @@ export default function ReviewStep({
                   <Icon className="mt-0.5 h-4 w-4 shrink-0 text-violet-300 light:text-violet-600" />
                   <div className="min-w-0">
                     <dt className="text-xs text-white/50 light:text-stone-500">{item.label}</dt>
-                    <dd className="break-words text-sm text-white light:text-stone-900">{item.value}</dd>
+                    <dd className="break-words text-sm text-white light:text-stone-900">
+                      {typeof item.value === "string" ? item.value : JSON.stringify(item.value)}
+                    </dd>
                   </div>
                 </div>
               );

@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
@@ -23,10 +24,16 @@ interface SelectFieldProps {
   value: string;
   options: SelectOption[];
   onChange: (value: string) => void;
+  // Shown at the left of the field while nothing is chosen
   icon?: LucideIcon;
+  // Draws something at the left of each option, and at the left of the field
+  // once an option is chosen, for example a flag
+  renderOptionIcon?: (option: SelectOption) => ReactNode;
   required?: boolean;
   placeholder?: string;
   error?: string;
+  // A small line under the field, shown while there is no error
+  hint?: string;
   className?: string;
 }
 
@@ -48,9 +55,11 @@ export default function SelectField({
   options,
   onChange,
   icon: Icon,
+  renderOptionIcon,
   required,
   placeholder = "Choose...",
   error,
+  hint,
   className = "",
 }: SelectFieldProps) {
   const [open, setOpen] = useState(false);
@@ -58,10 +67,9 @@ export default function SelectField({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.value === value);
+  const typeAhead = useRef({ text: "", time: 0 });
 
-  // The list is drawn in a portal (so the page can't clip it), which means it
-  // is positioned from the button's place on the screen. It opens below the
-  // button, or above it when there is more room there.
+
   const updatePosition = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -146,13 +154,27 @@ export default function SelectField({
     } else if (e.key === "End") {
       e.preventDefault();
       items[items.length - 1]?.focus();
-    } else if (e.key === "Tab") {
-      // The list is at the end of the page, so Tab would jump far away. Close
-      // it and let Tab continue from the button instead.
-      setOpen(false);
-      buttonRef.current?.focus();
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const now = Date.now();
+      const earlier = now - typeAhead.current.time > 1000 ? "" : typeAhead.current.text;
+      const text = (earlier + e.key).toLowerCase();
+      typeAhead.current = { text, time: now };
+
+      const cycling = text.length > 1 && [...text].every((ch) => ch === text[0]);
+      const search = cycling ? text[0] : text;
+      const start = text.length === 1 || cycling ? index + 1 : Math.max(index, 0);
+      const order = [...items.slice(start), ...items.slice(0, start)];
+      const match = order.find((item) => item.textContent?.trim().toLowerCase().startsWith(search));
+      if (match) {
+        e.preventDefault();
+        match.focus();
+      }
     }
   }
+
+  // With an option icon the text starts further right, to make room for it. It
+  // stays the same before and after a choice, so the text doesn't shift.
+  const leftPadding = renderOptionIcon ? "pl-[3.25rem]" : Icon ? "pl-11" : "pl-4";
 
   return (
     <div className={className}>
@@ -162,8 +184,14 @@ export default function SelectField({
       </label>
 
       <div className="relative">
-        {Icon && (
-          <Icon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-violet-300 light:text-violet-600" />
+        {selected && renderOptionIcon ? (
+          <span className="pointer-events-none absolute left-4 top-1/2 flex -translate-y-1/2">
+            {renderOptionIcon(selected)}
+          </span>
+        ) : (
+          Icon && (
+            <Icon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-violet-300 light:text-violet-600" />
+          )
         )}
         <button
           ref={buttonRef}
@@ -179,10 +207,10 @@ export default function SelectField({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
-          className={`${INPUT_BASE} flex cursor-pointer items-center pr-10 text-left ${
-            Icon ? "pl-11" : "pl-4"
-          } ${error ? INPUT_ERROR : INPUT_OK}`}
+          aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+          className={`${INPUT_BASE} flex cursor-pointer items-center pr-10 text-left ${leftPadding} ${
+            error ? INPUT_ERROR : INPUT_OK
+          }`}
         >
           <span className={`truncate ${selected ? "" : "text-white/40 light:text-stone-400"}`}>
             {selected ? selected.label : placeholder}
@@ -191,10 +219,16 @@ export default function SelectField({
         <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45 light:text-stone-400" />
       </div>
 
-      {error && (
+      {error ? (
         <p id={`${id}-error`} className="mt-1.5 text-xs text-red-400 light:text-red-600">
           {error}
         </p>
+      ) : (
+        hint && (
+          <p id={`${id}-hint`} className="mt-1.5 text-xs text-white/50 light:text-stone-500">
+            {hint}
+          </p>
+        )
       )}
 
       {open &&
@@ -226,13 +260,14 @@ export default function SelectField({
                   aria-selected={isSelected}
                   tabIndex={-1}
                   onClick={() => pick(option.value)}
-                  className={`flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition focus:outline-none ${
+                  className={`flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition focus:outline-none ${
                     isSelected
                       ? "bg-violet-600/25 text-white light:bg-violet-100 light:text-violet-900"
                       : "text-white/80 hover:bg-white/10 focus:bg-white/10 light:text-stone-700 light:hover:bg-violet-50 light:focus:bg-violet-50"
                   }`}
                 >
-                  {option.label}
+                  {renderOptionIcon && <span className="flex shrink-0">{renderOptionIcon(option)}</span>}
+                  <span className="flex-1">{option.label}</span>
                   {isSelected && <Check className="h-4 w-4 shrink-0" strokeWidth={3} />}
                 </button>
               );

@@ -6,6 +6,10 @@ import PhotoUpload from "./PhotoUpload";
 import { CARD } from "./cvBuilderTheme";
 import {PERSONAL_FIELD_IDS,type PersonalErrors,type PersonalInfo,} from "./cvBuilderDraft";
 import StepPill from "./StepPill";
+import { Globe } from "lucide-react";
+import SelectField from "./SelectField";
+import CountryFlag from "./CountryFlag";
+import { JOB_COUNTRY_OPTIONS } from "./JobCountries";
 
 interface PersonalInfoStepProps {
   value: PersonalInfo;
@@ -117,6 +121,19 @@ export default function PersonalInfoStep({
             autoComplete="tel"
             maxLength={14}
           
+          />
+          <SelectField
+            className="@md:col-span-2"
+            id={PERSONAL_FIELD_IDS.jobCountry}
+            label="Enter your job location"
+            required
+            icon={Globe}
+            value={value.jobCountry}
+            options={JOB_COUNTRY_OPTIONS}
+            onChange={set("jobCountry")}
+            renderOptionIcon={(option) => <CountryFlag code={option.value} />}
+            placeholder="Choose the country you're applying in"
+            error={errors.jobCountry}
           />
 
           <CvField
