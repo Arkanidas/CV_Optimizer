@@ -41,6 +41,8 @@ import {
   type SkillsData,
   type WorkExperience,
 } from "@/app/dashboard/dashComponents/CvBuilder/cvBuilderDraft";
+import ExpertPreviewDev from "@/app/dashboard/dashComponents/CvBuilder/ExpertPreviewDev";
+import { buildExpertRequest } from "@/app/dashboard/dashComponents/CvBuilder/expertRequest";
 
 // The step numbers (they are positions in CV_STEPS, counting from 0):
 //   0 Personal Information   1 Work Experience   2 Education
@@ -179,6 +181,13 @@ export default function CreateCvPage() {
   // result is ready.
   const recommendations = useMemo(() => getStaticRecommendations(role), [role]);
 
+    // The snapshot of the builder that the AI expert receives (never names,
+  // email or phone). Only used by the development preview for now.
+  const expertRequest = useMemo(
+    () => buildExpertRequest({ stepIndex, setup, personal, experiences, education, skills, additional }),
+    [stepIndex, setup, personal, experiences, education, skills, additional]
+  );
+
   // The Back control at the top: on the first step it leaves the builder, on
   // the later ones it goes to the step before
   const backClass =
@@ -204,6 +213,7 @@ export default function CreateCvPage() {
       {/* pinned: the background stays the size of the screen and doesn't move
           when the content changes height. */}
       <CvHomeBackground pinned showDarkLines={false} />
+      <ExpertPreviewDev request={expertRequest} />
 
       {/* pt-14 keeps the content below the thin strip at the top */}
       <div className="relative z-10 px-6 pb-16 pt-14 sm:px-10">
