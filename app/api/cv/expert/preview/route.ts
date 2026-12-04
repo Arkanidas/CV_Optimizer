@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request", issues: parsed.error.issues }, { status: 400 });
   }
 
-  const context = await buildExpertContext(parsed.data);
+  const context = await buildExpertContext(parsed.data, { esco: parsed.data.step !== "personal" });
   const prompt = buildExpertPrompt(context);
 
   return NextResponse.json({

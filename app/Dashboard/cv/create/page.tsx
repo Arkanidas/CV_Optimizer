@@ -43,10 +43,9 @@ import {
 } from "@/app/dashboard/dashComponents/CvBuilder/cvBuilderDraft";
 import ExpertPreviewDev from "@/app/dashboard/dashComponents/CvBuilder/ExpertPreviewDev";
 import { buildExpertRequest } from "@/app/dashboard/dashComponents/CvBuilder/expertRequest";
+import PersonalExpertPanel from "@/app/dashboard/dashComponents/CvBuilder/PersonalExpertPanel";
 
-// The step numbers (they are positions in CV_STEPS, counting from 0):
-//   0 Personal Information   1 Work Experience   2 Education
-//   3 Skills & Expertise     4 Additional Information   5 Review & Generate
+
 const STEP_PERSONAL = 0;
 const STEP_WORK = 1;
 const STEP_EDUCATION = 2;
@@ -190,22 +189,10 @@ export default function CreateCvPage() {
 
   // The Back control at the top: on the first step it leaves the builder, on
   // the later ones it goes to the step before
-  const backClass =
-    "inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-white/75 transition hover:text-white light:text-stone-700 light:hover:text-stone-900";
+  const backClass = "inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-white/75 transition hover:text-white light:text-stone-700 light:hover:text-stone-900";
 
   return (
-    // THE PAGE WRAPPER. It has no padding: the pinned background has to be its
-    // first child, and the padding is on the content wrapper below.
-    // -mx-8 -my-8 cancels the page area's padding (px-8 py-8 in
-    // DashboardChrome), so the background reaches all four edges.
-    // overflow-x-clip (not overflow-hidden) keeps the right-hand panel able to
-    // stick while the page scrolls.
-    // min-h-[calc(100dvh+1px)]: one pixel taller than the screen, so the page
-    // always has a scrollbar. Otherwise the scrollbar appears and disappears
-    // when the content grows past the screen and back, and the whole page
-    // shifts sideways by the width of the scrollbar.
-    // [overflow-anchor:none]: stops the browser from adjusting the scroll
-    // position while an entry opens or collapses.
+ 
     <div
       ref={topRef}
       className="relative -mx-8 -my-8 min-h-[calc(100dvh+1px)] overflow-x-clip [overflow-anchor:none]"
@@ -349,7 +336,7 @@ export default function CreateCvPage() {
               the form, below that it moves under it.
               PANEL WIDTH: clamp(380px,32%,440px) = 32% of the content area, but
               never narrower than 380px or wider than 440px. */}
-          <div className="mt-8 grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_clamp(380px,32%,440px)] @5xl:items-start">
+              <div className={`mt-8 grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_clamp(380px,32%,440px)] ${stepIndex === STEP_PERSONAL ? "" : "@5xl:items-start"}`}>
             {stepIndex === STEP_PERSONAL ? (
               <PersonalInfoStep
                 value={personal}
@@ -396,8 +383,17 @@ export default function CreateCvPage() {
             )}
 
             {/* top-12 keeps the sticky panel below the strip at the top */}
-            <div className="@5xl:sticky @5xl:top-12">
-              {stepIndex === STEP_WORK ? (
+            <div className={stepIndex === STEP_PERSONAL ? "relative" : "@5xl:sticky @5xl:top-12"}>
+              {stepIndex === STEP_PERSONAL ? (
+                <div className="@5xl:absolute @5xl:inset-0">
+                  <PersonalExpertPanel
+                    setup={setup}
+                    jobCountry={personal.jobCountry}
+                    headline={personal.headline}
+                    hydrated={hydrated}
+                  />
+                </div>
+              ) : stepIndex === STEP_WORK ? (
                 <AiAssistantPanel
                   occupation={role}
                   industry={industry}

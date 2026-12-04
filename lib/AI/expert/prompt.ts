@@ -1,6 +1,7 @@
 import type { ExpertContext } from "./context";
 import { RESPONSE_SHAPE } from "./response";
 import { STEP_FOCUS, STEP_PROFILE_KEYS, profileKeysFor } from "./steps";
+import { buildPersonalPrompt } from "./prompts/personalStep";
 
 // How much of the ESCO data goes into the prompt
 const MAX_ESSENTIAL_SKILLS = 25;
@@ -35,7 +36,7 @@ You are given up to three kinds of facts. Use only these, plus ordinary common s
 If a source is marked unavailable, make no claim that would need it. Never invent statistics, laws, salary levels, job counts, employer names or national rules. If there is no country profile, give only general CV advice and set basis.usedCountryProfile to false.
 
 YOUR ANSWER HAS TWO PARTS
-Part 1, feedback, is about the PREVIOUS step's data (<previous_step>). Place that data in context of the role, the experience level and the country, and say what works in the person's favour. Pick a rating from how relevant and well matched the data is: strong, good, partial, weak, or not_enough_data. Praise warmly and specifically when the rating is strong or good. When it is partial or weak, stay encouraging: name what is already useful and give one concrete way to improve. Never discourage, and never say something is wrong unless a source above supports it. If <previous_guidance> is given, check kindly whether the person followed it. If there is no previous data, set feedback to null.
+Part 1, feedback, is about the PREVIOUS step's data (<previous_step>). Place that data in context of the role, the experience level and the country, and say what works in the person's favour. Pick a rating from how relevant and well matched the data is: Excellent, strong, good, average, weak, or not_enough_data. Praise warmly and specifically when the rating is strong or good. When it is partial or weak, stay encouraging: name what is already useful and give one concrete way to improve. Never discourage, and never say something is wrong unless a source above supports it. If <previous_guidance> is given, check kindly whether the person followed it. If there is no previous data, set feedback to null.
 Part 2, guidance, is for the CURRENT step (<current_step>). Say what the person should think about while filling it in, what would help them stand out, and what to leave out. Ground it in the sources above.
 
 STYLE
@@ -47,6 +48,7 @@ ${RESPONSE_SHAPE}`;
 
 export function buildExpertPrompt(context: ExpertContext): { system: string; user: string } {
   const { request, country, esco } = context;
+   if (context.request.step === "personal") return buildPersonalPrompt(context);
 
   // THE ROLE
   const role = tag(

@@ -95,3 +95,27 @@ export function buildExpertRequest(args: BuildArgs): ExpertRequest | null {
     },
   };
 }
+
+// The request for the Personal Information step: only what the career overview
+// needs. No name, email, phone or address. null until a role and a country
+// have been chosen.
+export function buildPersonalExpertRequest(args: {
+  setup: CvSetup | null;
+  jobCountry: string;
+  headline: string;
+}): ExpertRequest | null {
+  const { setup, jobCountry, headline } = args;
+  if (!setup?.occupation || !jobCountry) return null;
+
+  return {
+    step: "personal",
+    jobCountry,
+    career: {
+      occupation: setup.occupation,
+      industry: setup.industry,
+      experienceLevel: setup.experienceLevel,
+      experienceYears: setup.experienceYears,
+    },
+    personal: { headline },
+  };
+}

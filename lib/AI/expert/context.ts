@@ -9,6 +9,10 @@ import { previousSource, type ExpertDataSource } from "./steps";
 // English lists. A country-to-language choice can be added here later.
 const ESCO_LANGUAGE = "en";
 
+// "skipped" means ESCO was deliberately not asked. The Personal Information
+// step doesn't use ESCO yet.
+export type ContextEsco = EscoLookup | { status: "skipped" };
+
 // Everything the expert is given, before it is turned into a prompt
 export interface ExpertContext {
   request: ExpertRequest;
@@ -19,12 +23,17 @@ export interface ExpertContext {
     // Only set for a verified profile
     profile: CountryProfile | null;
   };
-  esco: EscoLookup;
+  esco: ContextEsco;
   // Which data the feedback is about, and that data as it was sent
   previousSource: ExpertDataSource;
   previousData: unknown | null;
   // What has been entered so far in the current step
   currentData: unknown | null;
+}
+
+export interface ContextOptions {
+  // false = don't ask ESCO at all. The default is true.
+  esco?: boolean;
 }
 
 function pickSection(request: ExpertRequest, source: ExpertDataSource): unknown | null {
@@ -46,9 +55,13 @@ function pickSection(request: ExpertRequest, source: ExpertDataSource): unknown 
   }
 }
 
-export async function buildExpertContext(request: ExpertRequest): Promise<ExpertContext> {
+export async function buildExpertContext(
+  request: ExpertRequest,
+  options: ContextOptions = {}
+): Promise<ExpertContext> {
   const code = request.jobCountry.toUpperCase();
   const before = previousSource(request.step);
+  const useEsco = options.esco ?? true;
 
   return {
     request,
@@ -58,7 +71,9 @@ export async function buildExpertContext(request: ExpertRequest): Promise<Expert
       profileStatus: getProfileStatus(code),
       profile: getCountryProfile(code),
     },
-    esco: await getEscoOccupationProfile(request.career.occupation, ESCO_LANGUAGE),
+    esco: useEsco
+      ? await getEscoOccupationProfile(request.career.occupation, ESCO_LANGUAGE)
+      : { status: "skipped" },
     previousSource: before,
     previousData: pickSection(request, before),
     currentData: pickSection(request, request.step),

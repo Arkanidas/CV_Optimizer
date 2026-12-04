@@ -17,17 +17,16 @@ export const ExpertRequestSchema = z.object({
     industry: text(80),
     experienceLevel: text(40),
     experienceYears: text(20),
-    cvType: z.enum(["general", "targeted"]).nullable(),
+    cvType: z.enum(["general", "targeted"]).nullable().optional(),
   }),
 
-  personal: z
+    personal: z
     .object({
       headline: text(90),
-      hasPhoto: z.boolean(),
-      hasPhone: z.boolean(),
-      hasLinkedin: z.boolean(),
-      // The city or area, as the person wrote it
-      location: text(80),
+      hasPhoto: z.boolean().optional(),
+      hasPhone: z.boolean().optional(),
+      hasLinkedin: z.boolean().optional(),
+      location: text(80).optional(),
     })
     .optional(),
 
