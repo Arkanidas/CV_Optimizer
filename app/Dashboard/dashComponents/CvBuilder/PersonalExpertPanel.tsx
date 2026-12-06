@@ -9,8 +9,6 @@ import { useExpertOverview } from "./useExpertOverview";
 
 interface PersonalExpertPanelProps {
   setup: CvSetup | null;
-  jobCountry: string;
-  headline: string;
   // False until the saved draft and the career choices have been read
   hydrated: boolean;
 }

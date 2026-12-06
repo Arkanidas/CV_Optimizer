@@ -45,28 +45,24 @@ export const RESPONSE_SHAPE = `{
 // ============================================================
 // THE PERSONAL INFORMATION STEP
 // ============================================================
-// This is the first step, so there is nothing before it to give feedback on.
-// The answer is ONE section: a personal career overview.
+// The first step has nothing before it to give feedback on, so the answer is ONE
+// section: a personal career overview. It comes back through the tool call in
+// claude.ts, so the descriptions below are what the model reads about each field.
 export const PersonalOverviewSchema = z.object({
-  // Establishes the person's career direction
-  intro: z.string().min(1),
-  // Employer expectations, relevant competencies, country conventions
-  insights: z.array(z.string().min(1)).min(1),
-  // What to prioritize in the upcoming CV steps
-  priorities: z.array(z.string().min(1)),
-  // One short encouraging sentence. Can be empty: the panel then leaves it out.
-  closing: z.string(),
+  intro: z.string().min(1).describe("One or two sentences that establish the person's career direction."),
+  insights: z
+    .array(z.string().min(1))
+    .min(1)
+    .describe(
+      "Two or three short, specific insights: what employers look for, which competencies and qualities matter, and how CV conventions commonly differ across Europe for this role."
+    ),
+  priorities: z
+    .array(z.string().min(1))
+    .describe("Two or three short pieces of guidance on what to prioritize in the upcoming CV steps."),
+  closing: z.string().describe("One short encouraging sentence."),
 });
 
 export type PersonalOverview = z.infer<typeof PersonalOverviewSchema>;
-
-// The same shape, written for the model. Keep it in sync with the schema above.
-export const PERSONAL_OVERVIEW_SHAPE = `{
-  "intro": "one or two sentences that establish the person's career direction",
-  "insights": ["two or three short, specific insights: what employers expect, which competencies and qualities matter, how the country influences the CV"],
-  "priorities": ["two or three short pieces of guidance on what to prioritize in the upcoming CV steps"],
-  "closing": "one short encouraging sentence"
-}`;
 
 // How many characters the overview has, in total and per part. Used for logging,
 // so you can see how long the answers really are.

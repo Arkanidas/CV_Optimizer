@@ -4,19 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ExpertRequest } from "@/lib/AI/expert/input";
 import type { OverviewCharacters, PersonalOverview } from "@/lib/AI/expert/response";
 
-// ============================================================
-// THE SESSION CACHE: ONE GENERATION PER SESSION
-// ============================================================
-// The overview is written once and kept in this browser tab's session, so
-// leaving the step and coming back, or reloading the page, never costs
-// another generation. It is only replaced when the person presses "Update
-// overview" or "Try again". Call clearExpertCache() when the builder is
-// started over.
-const CACHE_KEY = "cvExpert:personal";
 
-// How long to wait after the last change before the request is sent, in ms.
-// It stops a quick second choice of country from paying for two generations.
-export const AUTO_START_DELAY_MS = 600;
+const CACHE_KEY = "cvExpert:personal";
 
 interface CachedOverview {
   fingerprint: string;
@@ -77,11 +66,10 @@ export function clearExpertCache() {
   }
 }
 
-// What the overview was written for. The headline is NOT part of it, because it
-// changes with every key press and must not cause a new generation.
+// What the overview was written for: the industry, the role and the level.
 function fingerprintOf(request: ExpertRequest | null): string {
   if (!request) return "";
-  return [request.jobCountry, request.career.occupation, request.career.industry, request.career.experienceLevel]
+  return [request.career.occupation, request.career.industry, request.career.experienceLevel]
     .join("|")
     .toLowerCase();
 }
@@ -91,13 +79,7 @@ function fingerprintOf(request: ExpertRequest | null): string {
 // ============================================================
 interface ApiSuccess {
   overview: PersonalOverview;
-  meta: {
-    model: string;
-    attempts: number;
-    usage: { inputTokens: number; outputTokens: number };
-    characters: OverviewCharacters;
-    usedCountryProfile: boolean;
-  };
+  meta: { model: string; characters: OverviewCharacters };
 }
 
 // Requests that are running right now. A second call for the same choices
@@ -126,11 +108,10 @@ async function fetchOverview(request: ExpertRequest): Promise<ApiSuccess> {
   const result = data as unknown as ApiSuccess;
 
   // THE LENGTH LOG: use these numbers to decide on a maximum later
-  const { characters, usage, model } = result.meta;
+  const { characters, model } = result.meta;
   console.info(
     `[expert:personal] ${characters.total} characters ` +
-      `(intro ${characters.intro}, insights ${characters.insights}, priorities ${characters.priorities}, closing ${characters.closing}) | ` +
-      `tokens in ${usage.inputTokens}, out ${usage.outputTokens} | model ${model}`
+      `(intro ${characters.intro}, insights ${characters.insights}, priorities ${characters.priorities}, closing ${characters.closing}) | model ${model}`
   );
   return result;
 }
@@ -150,8 +131,8 @@ export function useExpertOverview({ enabled, request }: { enabled: boolean; requ
   const [characters, setCharacters] = useState<number | null>(null);
   const [error, setError] = useState("");
 
-  // The newest request, for the timer and the buttons to read. Updated before
-  // the effect below runs.
+  // The newest request, for the buttons to read. Updated before the effect
+  // below runs.
   const latest = useRef({ request, fingerprint });
   useEffect(() => {
     latest.current = { request, fingerprint };
@@ -219,7 +200,7 @@ export function useExpertOverview({ enabled, request }: { enabled: boolean; requ
       return;
     }
 
-    // Not enough to write an overview yet (no job location chosen)
+    // No role has been chosen
     if (!fingerprint) {
       setStatus("waiting");
       return;
@@ -227,11 +208,8 @@ export function useExpertOverview({ enabled, request }: { enabled: boolean; requ
 
     if (failedFor.current === fingerprint) return;
 
-    setStatus("loading");
-    const timer = setTimeout(() => {
-      void generate();
-    }, AUTO_START_DELAY_MS);
-    return () => clearTimeout(timer);
+    // The first time on this step: the overview is written right away
+    void generate();
   }, [enabled, fingerprint, generate]);
 
   // The overview was written for other choices than the current ones
