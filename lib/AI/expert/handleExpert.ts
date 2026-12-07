@@ -14,7 +14,7 @@ export interface ExpertHttpResult {
 // ============================================================
 // An upper limit for the answer, in tokens. It is only a safety net: the answer
 // is meant to be much shorter. It isn't a limit on the text itself.
-const MAX_OUTPUT_TOKENS = 1200;
+const MAX_OUTPUT_TOKENS = 2200;
 const MAX_INSIGHTS = 3;
 const MAX_PRIORITIES = 3;
 

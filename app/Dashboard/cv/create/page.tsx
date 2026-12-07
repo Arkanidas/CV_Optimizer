@@ -386,12 +386,7 @@ export default function CreateCvPage() {
             <div className={stepIndex === STEP_PERSONAL ? "relative" : "@5xl:sticky @5xl:top-12"}>
               {stepIndex === STEP_PERSONAL ? (
                 <div className="@5xl:absolute @5xl:inset-0">
-                  <PersonalExpertPanel
-                    setup={setup}
-                    jobCountry={personal.jobCountry}
-                    headline={personal.headline}
-                    hydrated={hydrated}
-                  />
+                     <PersonalExpertPanel setup={setup} hydrated={hydrated} />
                 </div>
               ) : stepIndex === STEP_WORK ? (
                 <AiAssistantPanel

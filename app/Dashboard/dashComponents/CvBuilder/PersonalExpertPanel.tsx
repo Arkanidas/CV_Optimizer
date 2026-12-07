@@ -44,11 +44,9 @@ function CheckList({ items }: { items: string[] }) {
   );
 }
 
-export default function PersonalExpertPanel({ setup, jobCountry, headline, hydrated }: PersonalExpertPanelProps) {
-  const request = useMemo(
-    () => buildPersonalExpertRequest({ setup, jobCountry, headline }),
-    [setup, jobCountry, headline]
-  );
+export default function PersonalExpertPanel({ setup, hydrated }: PersonalExpertPanelProps) {
+  // The overview is written from the industry, the role and the level alone
+  const request = useMemo(() => buildPersonalExpertRequest({ setup }), [setup]);
   const { status, overview, error, stale, characters, regenerate } = useExpertOverview({
     enabled: hydrated,
     request,
@@ -71,7 +69,7 @@ export default function PersonalExpertPanel({ setup, jobCountry, headline, hydra
         )}
         {(!hydrated || status === "loading") && (
           <span className="animate-pulse rounded-full bg-violet-500/20 px-3 py-1 text-xs font-semibold text-violet-200 light:bg-violet-100 light:text-violet-800">
-            Writing...
+          Choose your career direction and your personal career overview will appear here
           </span>
         )}
       </div>
