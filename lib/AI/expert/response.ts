@@ -1,27 +1,32 @@
 import { z } from "zod";
-import { hasToolMarkup, splitOnToolMarkup, stripToolMarkup } from "@/lib/AI/cleanModelText";
 
-function cleanStringList(value: unknown): string[] {
-  const arr = Array.isArray(value) ? value : value == null ? [] : [value];
-  return arr
-    .flatMap((item) =>
-      typeof item === "string" && hasToolMarkup(item) ? splitOnToolMarkup(item) : [item]
-    )
-    .map((item) => (typeof item === "string" ? stripToolMarkup(item).trim() : ""))
+
+// Removes any leaked tag markup the model emits inside tool fields.
+function stripTags(s: string): string {
+  return s.replace(/<\/?(?:item|parameter|function|answer)[^>]*>/gi, "").trim();
+}
+
+// Any field the model fills with text → a clean string. Missing → "".
+function toCleanString(value: unknown): string {
+  return typeof value === "string" ? stripTags(value) : "";
+}
+
+// Array field → real string array, whether the model sent an array,
+// a single string of <item> tags, or newline-separated lines.
+function toStringList(value: unknown): string[] {
+  let items: unknown[];
+  if (Array.isArray(value)) {
+    items = value;
+  } else if (typeof value === "string") {
+    const tagged = [...value.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map((m) => m[1]);
+    items = tagged.length > 0 ? tagged : value.split(/\r?\n/);
+  } else {
+    items = value == null ? [] : [value];
+  }
+  return items
+    .map((item) => (typeof item === "string" ? stripTags(item) : ""))
     .filter((item) => item.length > 0);
 }
-
-function cleanString(value: unknown): unknown {
-  return typeof value === "string" ? stripToolMarkup(value).trim() : value;
-}
-
-// Array of strings that tolerates the markup leak, then enforces min length.
-const StringList = (min: number) =>
-  z.preprocess(cleanStringList, z.array(z.string().min(1)).min(min));
-
-// Single string that tolerates the markup leak.
-const CleanString = (min: number) =>
-  z.preprocess(cleanString, z.string().min(min));
 
 export const ExpertResponseSchema = z.object({
   // Part 1: about the previous step's data. null when there was none.
@@ -72,12 +77,11 @@ export const RESPONSE_SHAPE = `{
 // section: a personal career overview. It comes back through the tool call in
 // claude.ts, so the descriptions below are what the model reads about each field.
 export const PersonalOverviewSchema = z.object({
-  intro: CleanString(1).describe("..."),        // your existing describe text
-  insights: StringList(1).describe("..."),       // was z.array(z.string().min(1)).min(1)
-  priorities: StringList(0).describe("..."),      // was z.array(z.string().min(1))
-  closing: CleanString(0).describe("..."),        // closing can be empty, panel handles it
+  intro: z.preprocess(toCleanString, z.string().min(1)).describe("..."),
+  insights: z.preprocess(toStringList, z.array(z.string().min(1)).min(1)).describe("..."),
+  priorities: z.preprocess(toStringList, z.array(z.string().min(1))).describe("..."),
+  closing: z.preprocess(toCleanString, z.string()).describe("..."),
 });
-
 export type PersonalOverview = z.infer<typeof PersonalOverviewSchema>;
 
 // How many characters the overview has, in total and per part. Used for logging,
